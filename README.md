@@ -67,7 +67,7 @@ sudo apt install rsync gum fzf
 
 ```bash
 # Download the script
-curl -O https://raw.githubusercontent.com/YOUR_USERNAME/steam-ntfs-compat/main/gamingdisk_compat_helper.sh
+curl -O https://raw.githubusercontent.com/Ikkitsuna/steam-ntfs-compat/main/gamingdisk_compat_helper.sh
 
 # Make it executable
 chmod +x gamingdisk_compat_helper.sh
@@ -80,7 +80,7 @@ sudo mv gamingdisk_compat_helper.sh /usr/local/bin/steam-ntfs-compat
 
 1. Clone this repository:
 ```bash
-git clone https://github.com/YOUR_USERNAME/steam-ntfs-compat.git
+git clone https://github.com/Ikkitsuna/steam-ntfs-compat.git
 cd steam-ntfs-compat
 ```
 
@@ -326,8 +326,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Support
 
-- **Issues**: [GitHub Issues](https://github.com/YOUR_USERNAME/steam-ntfs-compat/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/YOUR_USERNAME/steam-ntfs-compat/discussions)
+- **Issues**: [GitHub Issues](https://github.com/Ikkitsuna/steam-ntfs-compat/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/Ikkitsuna/steam-ntfs-compat/discussions)
 
 ---
 
