@@ -321,6 +321,8 @@ do_mount() {
       chown -R "$ACTUAL_USER:$ACTUAL_USER" "$compat_target"
     else
       echo "ℹ️  Compatdata on NTFS is empty, nothing to copy."
+      # Fix ownership even when empty
+      chown -R "$ACTUAL_USER:$ACTUAL_USER" "$compat_target"
     fi
 
     # Bind mount

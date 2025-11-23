@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2025-11-23
+
+### Fixed
+- Fixed ownership issue when NTFS compatdata folder is empty: the target directory now properly belongs to the actual user instead of root, preventing Steam from being unable to write to it
+
 ## [1.0.0] - 2025-01-18
 
 ### Added
