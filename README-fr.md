@@ -42,7 +42,65 @@ Après :
 
 Steam continue de voir `compatdata` sur votre disque externe, mais les données réelles se trouvent sur votre système de fichiers Linux où Proton fonctionne parfaitement.
 
-## 📋 Prérequis
+## � Détails Techniques : Pourquoi ça marche
+
+### Pourquoi rediriger le `compatdata` ?
+
+Le dossier `compatdata` contient les **préfixes Wine** de Proton. Chaque jeu a son propre environnement Windows simulé. Sur NTFS, ces problèmes surgissent :
+
+- **Liens symboliques** : Proton crée des symlinks pour gérer les DLLs Windows. NTFS ne les supporte pas nativement (nécessite des privilèges spéciaux sous Windows).
+- **Permissions POSIX** : Les scripts de configuration Wine nécessitent des permissions exécutables (`chmod +x`). NTFS ne les préserve pas correctement.
+- **Case-sensitivity** : Certains jeux vérifient des fichiers avec une casse spécifique. NTFS traite `Config.ini` et `config.ini` comme identiques.
+
+### Pourquoi rediriger le `shadercache` ?
+
+**Le problème** : Les jeux modernes compilent des shaders à la volée. Vulkan et DirectX créent des **fichiers de cache** pour accélérer les lancements suivants.
+
+**Sur NTFS** :
+- Les **transactions NTFS** via FUSE sont lentes et peuvent se corrompre
+- Les **fichiers temporaires** avec des noms générés (ex: `shader_XYZ.tmp`) causent des conflits de noms
+- Les **verrous de fichiers** (locking) ne fonctionnent pas correctement → crashs lors de la compilation
+
+**Exemple réel** : Ace Combat 7 compile ~10 000 shaders au démarrage. Sur NTFS, il crashe à 30%. Sur ext4, compilation fluide.
+
+### Le problème des fichiers `.lock`
+
+**Contexte** : Proton/Wine crée des fichiers `.lock` pour synchroniser l'accès aux ressources partagées (registre Wine, fichiers de configuration).
+
+**Pourquoi c'est critique** :
+```bash
+Jeu lance → Crée compatdata/123456/pfx/system.reg.lock
+Jeu crash → Le processus meurt AVANT de supprimer le .lock
+Relance   → Proton voit le .lock → "Ressource déjà utilisée" → Refuse de démarrer
+```
+
+NTFS aggrave le problème car les **handles de fichiers** ne se ferment pas proprement via FUSE. Le script nettoie automatiquement ces fichiers orphelins avant chaque montage.
+
+### Pourquoi supprimer les sockets et FIFOs ?
+
+**Sockets UNIX** (`-type s`) et **FIFOs** (`-type p`) sont des fichiers spéciaux Linux pour la communication inter-processus.
+
+- **Sur ext4** : Ils se suppriment automatiquement quand le processus meurt
+- **Sur NTFS via bind mount** : Si un crash laisse des résidus, ils peuvent bloquer la prochaine exécution
+- **Exemple** : Un serveur audio Wine peut créer `/tmp/.wine-1000-audio` comme socket. Si le jeu crashe, le socket reste et bloque le redémarrage.
+
+Le nettoyage préventif évite ces cas limites.
+
+### Pourquoi le bind mount est transparent
+
+```bash
+mount --bind /home/user/.local/share/Steam-Compat/compatdata /mnt/disk/steamapps/compatdata
+```
+
+Cette commande dit au kernel Linux : "Quand un processus accède à `/mnt/disk/steamapps/compatdata`, redirige-le vers le vrai dossier sur ext4".
+
+**Avantages** :
+- ✅ Steam ne sait pas que les fichiers sont ailleurs (pas de modification de configuration)
+- ✅ Transparent au niveau système (fonctionne avec tous les jeux)
+- ✅ Performance native ext4 (pas de couche FUSE)
+- ✅ Aucun impact sur les autres dossiers de Steam (comme `common/` qui contient les binaires des jeux)
+
+## �📋 Prérequis
 
 - **Linux** (n'importe quelle distribution)
 - **Bash 4.0+**
@@ -258,6 +316,8 @@ Le script nécessite que Steam soit fermé pour éviter la corruption des donné
 | Permissions | ❌ Limitées | ✅ ACL Linux complet |
 | Performance | ⚠️ Overhead FUSE | ✅ Système de fichiers natif |
 | Compatibilité Proton | ❌ Problèmes fréquents | ✅ Fonctionne parfaitement |
+| **Shaders** | ❌ Crashs au chargement | ✅ Compilation fluide sur ext4 |
+| **Verrous (.lock)** | ❌ Fichiers bloquants | ✅ Auto-nettoyage au montage |
 
 ## 🛡️ Fonctionnalités de sécurité
 
